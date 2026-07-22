@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADAPT 서바이벌</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-bg:#141B18;
+    --panel:#1D2723;
+    --forest:#2D6A4F;
+    --forest-light:#52B788;
+    --sky:#4A90A4;
+    --coral:#FF5A3C;
+    --yellow:#FFC145;
+    --danger:#E63946;
+    --white:#F4F1EA;
+    --grey:#3A4540;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Gowun Dodum', sans-serif;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(82,183,136,0.18), transparent 45%),
+      radial-gradient(circle at 85% 100%, rgba(255,90,60,0.15), transparent 45%),
+      var(--ink-bg);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:26px 14px;
+    color:var(--white);
+  }
+  .app{
+    width:100%;
+    max-width:660px;
+    max-height:92vh;
+    background:var(--panel);
+    border-radius:20px;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    position:relative;
+    border:2px solid #3A4540;
+    box-shadow:0 20px 50px rgba(0,0,0,0.45);
+  }
+  .status{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 20px;
+    border-bottom:2px solid #2A342F;
+    background:#182019;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .status .label{
+    font-family:'Black Han Sans';
+    font-size:14px;
+    color:var(--yellow);
+    letter-spacing:1px;
+    white-space:nowrap;
+  }
+  .survivors{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .survivors .slot{
+    width:30px; height:30px;
+    border-radius:7px;
+    background:#0F1512;
+    border:2px solid #2A342F;
+    display:flex; align-items:center; justify-content:center;
+    font-size:15px;
+    filter:grayscale(1);
+    opacity:0.4;
+    transition:all .3s ease;
+  }
+  .survivors .slot.done{
+    filter:grayscale(0); opacity:1;
+    border-color:var(--forest-light);
+    background:#132119;
+  }
+
+  .screen{
+    padding:22px 26px 26px;
+    animation: fadeIn .35s ease;
+    min-height:420px;
+    display:flex;
+    flex-direction:column;
+  }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+  h1.title{
+    font-family:'Black Han Sans';
+    text-align:center;
+    color:var(--white);
+    font-size:clamp(24px,6.5vw,32px);
+    margin:4px 0 4px;
+  }
+  h1.title span{color:var(--coral);}
+  p.subtitle{ text-align:center; color:#9FB0A8; margin:0 0 16px; font-size:14.5px; }
+  .def-box{
+    background:#132119;
+    border-left:4px solid var(--forest-light);
+    border-radius:8px;
+    padding:14px 16px;
+    font-size:15px;
+    line-height:1.6;
+    margin:8px 0 18px;
+  }
+  .def-box b{color:var(--yellow);}
+  .def-box .en{
+    display:block; margin-top:8px;
+    font-family:'Black Han Sans';
+    font-size:15px;
+  }
+  .def-box .en .out{color:var(--danger);}
+  .def-box .en .sv{color:var(--forest-light);}
+
+  .btn{
+    font-family:'Black Han Sans';
+    font-size:17px;
+    border:none;
+    border-radius:12px;
+    padding:15px 20px;
+    cursor:pointer;
+    transition:transform .1s ease;
+    width:100%;
+    letter-spacing:0.5px;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{ background:var(--forest-light); color:#0F1512; margin-top:auto; }
+  .btn-danger{ background:var(--coral); color:#fff; }
+
+  /* discussion OX list */
+  .ox-scroll{
+    max-height:340px;
+    overflow-y:auto;
+    padding-right:4px;
+    margin-bottom:14px;
+  }
+  .ox-item{
+    background:#132119;
+    border:2px solid #2A342F;
+    border-radius:12px;
+    padding:12px 14px;
+    margin-bottom:8px;
+  }
+  .ox-text{ font-size:14.5px; margin-bottom:8px; }
+  .ox-btns{ display:flex; gap:8px; }
+  .ox-btn{
+    font-family:'Black Han Sans';
+    font-size:15px;
+    border-radius:8px;
+    border:2px solid #3A4540;
+    background:#0F1512;
+    color:var(--white);
+    padding:8px 0;
+    flex:1;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .ox-btn:hover{ border-color:var(--sky); }
+  .ox-btn.pick-correct{ background:var(--forest-light); color:#0F1512; border-color:var(--forest-light); }
+  .ox-btn.pick-wrong{ background:var(--danger); color:#fff; border-color:var(--danger); }
+  .ox-btn.locked{ pointer-events:none; opacity:0.6; }
+  .ox-btn.locked.pick-correct, .ox-btn.locked.pick-wrong{ opacity:1; }
+  .ox-feedback{
+    font-size:12.5px;
+    color:#9FB0A8;
+    margin-top:8px;
+    display:none;
+    line-height:1.5;
+  }
+  .ox-feedback.show{ display:block; }
+
+  .scene{
+    border-radius:14px;
+    padding:20px 16px;
+    text-align:center;
+    margin-bottom:14px;
+    position:relative;
+    overflow:hidden;
+  }
+  .scene-emoji{ font-size:56px; display:block; }
+  .scene.dead .scene-emoji{ filter:grayscale(1); opacity:0.5; }
+  .scene-label{
+    font-family:'Black Han Sans';
+    color:#fff;
+    background:rgba(0,0,0,0.35);
+    display:inline-block;
+    padding:5px 14px;
+    border-radius:20px;
+    font-size:12.5px;
+    letter-spacing:1px;
+    margin-top:8px;
+  }
+
+  .question{ font-weight:700; font-size:15.5px; margin:2px 0 6px; line-height:1.5; text-align:center; }
+  .instr{ text-align:center; color:var(--yellow); font-size:13px; margin-bottom:12px; }
+  .opt-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .opt{
+    background:#132119;
+    border:2px solid #2A342F;
+    border-radius:12px;
+    padding:12px 10px;
+    font-size:13.5px;
+    text-align:center;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .opt:hover{ border-color:var(--sky); }
+  .opt.selected{ border-color:var(--yellow); background:#241D0F; }
+  .opt.locked{ pointer-events:none; }
+  .opt.reveal-correct{ border-color:var(--forest-light); background:#12271A; }
+  .opt.reveal-wrong{ border-color:var(--danger); background:#2A1414; }
+
+  .result-msg{ text-align:center; font-family:'Black Han Sans'; font-size:20px; margin:6px 0 12px; }
+  .result-msg.ok{ color:var(--forest-light); }
+  .result-msg.fail{ color:var(--danger); }
+
+  .explain-card{
+    background:#132119;
+    border:2px dashed var(--forest-light);
+    border-radius:12px;
+    padding:14px 16px;
+    margin:0 0 14px;
+  }
+  .explain-card .en{ font-family:'Black Han Sans'; color:var(--forest-light); font-size:15px; margin-bottom:4px; }
+  .explain-card .ko{ font-size:13px; color:#9FB0A8; }
+
+  .result-summary{ text-align:center; font-family:'Black Han Sans'; font-size:22px; margin:6px 0 4px; color:var(--yellow); }
+  .recap{ display:flex; flex-direction:column; gap:8px; margin:14px 0 16px; max-height:260px; overflow-y:auto; }
+  .recap-item{ display:flex; align-items:center; gap:10px; background:#132119; border-radius:10px; padding:10px 12px; font-size:13px; }
+  .recap-item .re{ font-size:22px; }
+  .recap-item b{ font-family:'Black Han Sans'; color:var(--forest-light); font-size:13.5px; }
+
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="status">
+    <span class="label">ADAPT SURVIVAL</span>
+    <div class="survivors" id="survivors"></div>
+  </div>
+
+  <div class="screen" id="screen-0">
+    <h1 class="title">ADAPT <span>서바이벌</span></h1>
+    <p class="subtitle">틀리면 OUT. 동물을 살려내라.</p>
+    <div class="def-box">
+      <b>adapt</b> (동사) : 새로운 환경에서 살아남기 위해 몸이나 행동을 바꾸는 것.
+      <span class="en">환경이 바뀌면 — 못 버티면 <span class="out">OUT</span>, adapt 하면 <span class="sv">SURVIVE</span>!</span>
+    </div>
+    <button class="btn btn-primary" onclick="goDiscussion()">시작</button>
+  </div>
+
+  <div class="screen hidden" id="screen-1">
+    <h1 class="title" style="font-size:22px;">이 중에 진짜 <span>ADAPT</span>는?</h1>
+    <p class="subtitle">하나씩 O 또는 X를 눌러서 같이 확인해보자</p>
+    <div class="ox-scroll" id="oxList"></div>
+    <button class="btn btn-primary" onclick="goTo(2)">생존 게임 시작 ▶</button>
+  </div>
+
+  <div class="screen hidden" id="screen-quiz"></div>
+
+  <div class="screen hidden" id="screen-final">
+    <h1 class="title">게임 종료</h1>
+    <div class="result-summary" id="resultSummary"></div>
+    <div class="recap" id="recapList"></div>
+    <button class="btn btn-primary" onclick="restart()">다시 시작</button>
+  </div>
+</div>
+
+<script>
+const discussionItems = [
+  {txt:'전학 간 학교에서 새로운 규칙을 배운다', yes:true, reason:'새 환경의 규칙에 맞춰 행동을 바꿈 → adapt'},
+  {txt:'새로 산 신발을 신어본다', yes:false, reason:'그냥 신어보는 것 — 환경 변화에 맞춰 나를 바꾸는 게 아님'},
+  {txt:'추운 겨울에 두꺼운 옷을 챙겨 입는다', yes:true, reason:'날씨(환경) 변화에 맞춰 행동을 바꿈 → adapt'},
+  {txt:'좋아하는 아이돌 노래를 듣는다', yes:false, reason:'환경 변화도, 행동의 변화도 없음'},
+  {txt:'외국으로 이민 가서 새 언어를 배운다', yes:true, reason:'새 나라 환경에서 살아남기 위해 언어까지 바꿈 → 강력한 adapt'},
+  {txt:'처음 보는 스타일의 선생님 수업에 맞춰 공부 방법을 바꾼다', yes:true, reason:'새로운 환경(수업 방식)에 맞춰 나의 방법을 바꿈 → adapt'},
+  {txt:'새로 나온 게임을 산다', yes:false, reason:'그냥 구매 — 적응할 환경 변화가 없음'},
+  {txt:'수영을 배우며 물속에서 숨 쉬는 법을 익힌다', yes:true, reason:'물이라는 낯선 환경에서 살아남는 법을 배움 → adapt'},
+  {txt:'친구 생일 선물을 고른다', yes:false, reason:'환경 변화와 상관없는 행동'},
+  {txt:'사막처럼 더운 날, 물을 자주 마시고 그늘을 찾아다닌다', yes:true, reason:'뜨거운 환경에서 살아남기 위해 행동을 바꿈 → adapt'}
+];
+
+const habitats = [
+  {
+    name:'사막', emoji:'🐫',
+    gradient:'linear-gradient(160deg,#8a5a2b,#3d2a12)',
+    question:'낙타가 사막에 떨어졌다. 생존하려면? (2개 선택)',
+    options:[
+      {t:'물갈퀴 발', correct:false},
+      {t:'물 저장 혹', correct:true, why:'혹 안에 물을 저장해 두면 며칠 동안 물 없이도 버틸 수 있어요~'},
+      {t:'두꺼운 털옷', correct:false},
+      {t:'아이스 아메리카노', correct:false},
+      {t:'두 겹 속눈썹', correct:true, why:'두 겹 속눈썹이 있으면 모래바람이 불어도 눈을 보호할 수 있어요~'}
+    ],
+    en:'Camels <span style="color:#FF5A3C">adapt</span> to the desert by storing water in their hump.',
+    ko:'낙타는 혹에 물을 저장하고, 속눈썹으로 모래를 막으며 사막에 적응했다.',
+    deadMsg:'🥵 말라서 OUT...'
+  },
+  {
+    name:'극지방', emoji:'🐻‍❄️',
+    gradient:'linear-gradient(160deg,#5a8fa8,#1c2f3d)',
+    question:'북극곰이 북극에 갔다. adapt 하려면 뭘 추가해야 할까? (2개 선택)',
+    options:[
+      {t:'지방층', correct:true, why:'지방층은 체온을 지켜줘서 극지방에서 살아남으려면 꼭 필요해요~'},
+      {t:'반팔 티셔츠', correct:false},
+      {t:'큰 귀', correct:false},
+      {t:'이중 털', correct:true, why:'촘촘한 이중 털은 차가운 냉기를 막아줘서 추위를 견디게 해줘요~'},
+      {t:'금반지', correct:false}
+    ],
+    en:'Polar bears <span style="color:#FF5A3C">adapt</span> to the cold with thick fat and fur.',
+    ko:'북극곰은 두꺼운 지방과 촘촘한 털로 추위에 적응했다.',
+    deadMsg:'🥶 얼어서 OUT...'
+  },
+  {
+    name:'정글', emoji:'🦎',
+    gradient:'linear-gradient(160deg,#3d6b4a,#182b1c)',
+    question:'카멜레온이 정글에서 살아남으려면? (2개 선택)',
+    options:[
+      {t:'딱딱한 등껍질', correct:false},
+      {t:'우산', correct:false},
+      {t:'색이 변하는 피부', correct:true, why:'피부색을 주변과 비슷하게 바꾸면 천적 눈에 띄지 않아요~'},
+      {t:'큰 귀', correct:false},
+      {t:'따로 움직이는 눈', correct:true, why:'양쪽 눈을 따로 움직이면 동시에 넓은 범위를 살필 수 있어요~'}
+    ],
+    en:'Chameleons <span style="color:#FF5A3C">adapt</span> to the jungle by changing skin color.',
+    ko:'카멜레온은 피부색을 바꾸고 두 눈을 따로 움직여 정글에서 살아남았다.',
+    deadMsg:'😵 들켜서 OUT...'
+  },
+  {
+    name:'바다', emoji:'🐬',
+    gradient:'linear-gradient(160deg,#2b6b78,#122733)',
+    question:'돌고래가 바다에서 살아남으려면? (2개 선택)',
+    options:[
+      {t:'두꺼운 털', correct:false},
+      {t:'숨구멍', correct:true, why:'숨구멍으로 물 밖 공기를 들이마셔야 숨을 쉴 수 있어요~'},
+      {t:'유선형 몸', correct:true, why:'유선형 몸이 있으면 물살을 가르며 빠르게 헤엄칠 수 있어요~'},
+      {t:'형광 비늘', correct:false},
+      {t:'아가미', correct:false}
+    ],
+    en:'Dolphins <span style="color:#FF5A3C">adapt</span> to ocean life with a blowhole.',
+    ko:'돌고래는 숨구멍으로 숨을 쉬고 유선형 몸으로 빠르게 헤엄치며 바다에 적응했다.',
+    deadMsg:'🫧 숨을 못 쉬어 OUT...'
+  },
+  {
+    name:'초원', emoji:'🦒',
+    gradient:'linear-gradient(160deg,#c9a227,#5c4a12)',
+    question:'기린이 사자가 사는 초원에서 살아남으려면? (2개 선택)',
+    options:[
+      {t:'두꺼운 갑옷 껍질', correct:false},
+      {t:'긴 목', correct:true, why:'긴 목이 있으면 다른 동물이 못 먹는 높은 나뭇잎까지 먹을 수 있어요~'},
+      {t:'물갈퀴 발', correct:false},
+      {t:'큰 눈', correct:true, why:'크고 예민한 눈이 있으면 멀리서 다가오는 포식자를 미리 알아챌 수 있어요~'},
+      {t:'야간 투시경', correct:false}
+    ],
+    en:'Giraffes <span style="color:#FF5A3C">adapt</span> to the savanna with a long neck for reaching leaves.',
+    ko:'기린은 긴 목으로 높은 나뭇잎을 먹고, 큰 눈으로 포식자를 빨리 발견하며 초원에 적응했다.',
+    deadMsg:'🦁 먹이를 못 구해 OUT...'
+  },
+  {
+    name:'고산지대', emoji:'🦙',
+    gradient:'linear-gradient(160deg,#8a8f99,#2c2f36)',
+    question:'야크가 산소 부족한 고산지대에서 살아남으려면? (2개 선택)',
+    options:[
+      {t:'반팔 옷', correct:false},
+      {t:'물갈퀴 발', correct:false},
+      {t:'선글라스', correct:false},
+      {t:'큰 폐', correct:true, why:'큰 폐가 있으면 희박한 산소도 많이 빨아들일 수 있어요~'},
+      {t:'두꺼운 털', correct:true, why:'두꺼운 털이 있으면 매서운 추위를 막을 수 있어요~'}
+    ],
+    en:'Yaks <span style="color:#FF5A3C">adapt</span> to high altitude with larger lungs.',
+    ko:'야크는 큰 폐로 부족한 산소를 흡수하고, 두꺼운 털로 추위를 견디며 고산지대에 적응했다.',
+    deadMsg:'😮‍💨 숨이 차서 OUT...'
+  },
+  {
+    name:'밤의 숲', emoji:'🦉',
+    gradient:'linear-gradient(160deg,#2c2440,#0f0c1a)',
+    question:'올빼미가 어두운 밤 숲에서 사냥하려면? (2개 선택)',
+    options:[
+      {t:'시끄러운 날개', correct:false},
+      {t:'큰 눈', correct:true, why:'크고 밝은 눈이 있으면 어둠 속에서도 먹잇감을 알아볼 수 있어요~'},
+      {t:'형광색 깃털', correct:false},
+      {t:'부드러운 깃털', correct:true, why:'부드러운 깃털이 있으면 소리 없이 날아 사냥감을 놀라게 하지 않아요~'},
+      {t:'물안경', correct:false}
+    ],
+    en:'Owls <span style="color:#FF5A3C">adapt</span> to night hunting with silent wings and sharp eyes.',
+    ko:'올빼미는 큰 눈으로 어둠을 보고, 소리 없는 날갯짓으로 밤 숲에 적응했다.',
+    deadMsg:'🍽️ 먹이를 놓쳐 OUT...'
+  },
+  {
+    name:'늪지대', emoji:'🐊',
+    gradient:'linear-gradient(160deg,#4a5f3a,#1c2415)',
+    question:'악어가 늪지대에서 사냥하려면? (2개 선택)',
+    options:[
+      {t:'눈과 코 위치', correct:true, why:'눈과 코가 물 위로 살짝 나와 있으면 몸을 숨긴 채 주변을 살필 수 있어요~'},
+      {t:'두꺼운 털옷', correct:false},
+      {t:'얇은 피부', correct:false},
+      {t:'아이스크림', correct:false},
+      {t:'오래 참는 폐', correct:true, why:'오래 숨을 참을 수 있으면 먹잇감이 다가올 때까지 물속에서 기다릴 수 있어요~'}
+    ],
+    en:'Alligators <span style="color:#FF5A3C">adapt</span> to swamps by holding their breath and hiding underwater.',
+    ko:'악어는 눈과 코만 물 위로 내놓고 숨을 오래 참으며 늪지대에 적응했다.',
+    deadMsg:'🍽️ 사냥에 실패해 OUT...'
+  }
+];
+
+let state = { screen:0, survived:new Array(habitats.length).fill(false), selected:habitats.map(()=>[]) };
+
+function buildSurvivorBar(){
+  const bar = document.getElementById('survivors');
+  bar.innerHTML = habitats.map((h,i)=>`<div class="slot" data-i="${i}">${h.emoji}</div>`).join('');
+}
+buildSurvivorBar();
+
+function renderDiscussion(){
+  const list = document.getElementById('oxList');
+  list.innerHTML = discussionItems.map((it,i)=>`
+    <div class="ox-item" data-i="${i}">
+      <div class="ox-text">${it.txt}</div>
+      <div class="ox-btns">
+        <button class="ox-btn" onclick="answerOX(${i},true)">O</button>
+        <button class="ox-btn" onclick="answerOX(${i},false)">X</button>
+      </div>
+      <div class="ox-feedback" id="oxfb-${i}"></div>
+    </div>
+  `).join('');
+}
+function answerOX(i, guess){
+  const item = discussionItems[i];
+  const wrap = document.querySelector('.ox-item[data-i="'+i+'"]');
+  if(wrap.classList.contains('answered')) return;
+  wrap.classList.add('answered');
+  const btns = wrap.querySelectorAll('.ox-btn');
+  btns.forEach((b,idx)=>{
+    const isO = idx===0;
+    b.classList.add('locked');
+    if(isO===item.yes) b.classList.add('pick-correct');
+    else if(isO===guess) b.classList.add('pick-wrong');
+  });
+  const fb = document.getElementById('oxfb-'+i);
+  fb.classList.add('show');
+  fb.textContent = (guess===item.yes ? '정답! ' : '땡! ') + item.reason;
+}
+function goDiscussion(){
+  renderDiscussion();
+  goTo(1);
+}
+
+function goTo(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+  if(n>=2 && n<2+habitats.length){
+    renderQuiz(n-2);
+    document.getElementById('screen-quiz').classList.remove('hidden');
+  } else if(n===0){
+    document.getElementById('screen-0').classList.remove('hidden');
+  } else if(n===1){
+    document.getElementById('screen-1').classList.remove('hidden');
+  } else {
+    document.getElementById('screen-final').classList.remove('hidden');
+  }
+  state.screen = n;
+}
+
+function renderQuiz(idx){
+  const h = habitats[idx];
+  const box = document.getElementById('screen-quiz');
+  box.innerHTML = `
+    <h1 class="title" style="font-size:20px;">${idx+1} / ${habitats.length} — ${h.name}</h1>
+    <div class="scene" id="sceneBox" style="background:${h.gradient}">
+      <span class="scene-emoji" id="sceneEmoji">${h.emoji}</span>
+      <span class="scene-label">${h.name}</span>
+    </div>
+    <p class="question">${h.question}</p>
+    <p class="instr">정답 2개를 정확히 골라야 SURVIVE</p>
+    <div class="opt-grid" id="optGrid"></div>
+    <div id="resultArea"></div>
+    <button class="btn btn-primary" id="checkBtn" onclick="checkAnswer(${idx})">결정!</button>
+  `;
+  state.selected[idx] = [];
+  const optGrid = document.getElementById('optGrid');
+  h.options.forEach((opt,i)=>{
+    const el = document.createElement('div');
+    el.className='opt';
+    el.textContent = opt.t;
+    el.onclick = ()=>toggleOpt(idx,i,el);
+    optGrid.appendChild(el);
+  });
+}
+
+function toggleOpt(idx,i,el){
+  const sel = state.selected[idx];
+  const pos = sel.indexOf(i);
+  if(pos>-1){ sel.splice(pos,1); el.classList.remove('selected'); }
+  else{ sel.push(i); el.classList.add('selected'); }
+}
+
+function checkAnswer(idx){
+  const h = habitats[idx];
+  const sel = state.selected[idx].slice().sort();
+  const correctIdx = h.options.map((o,i)=>o.correct?i:null).filter(v=>v!==null).sort();
+  const isCorrect = JSON.stringify(sel) === JSON.stringify(correctIdx);
+
+  document.querySelectorAll('#optGrid .opt').forEach((el,i)=>{
+    el.classList.add('locked');
+    if(h.options[i].correct) el.classList.add('reveal-correct');
+    else if(sel.includes(i)) el.classList.add('reveal-wrong');
+  });
+  document.getElementById('checkBtn').classList.add('hidden');
+
+  const resultArea = document.getElementById('resultArea');
+  if(isCorrect){
+    document.getElementById('sceneBox').classList.remove('dead');
+    const whyCards = h.options.filter(o=>o.correct).map(o=>`
+      <div class="explain-card">
+        <div class="en" style="font-family:'Gowun Dodum'; color:var(--white); font-size:14.5px;"><b style="color:var(--forest-light); font-family:'Black Han Sans';">${o.t}</b></div>
+        <div class="ko">${o.why}</div>
+      </div>
+    `).join('');
+    resultArea.innerHTML = `
+      <div class="result-msg ok">SURVIVE!</div>
+      ${whyCards}
+      <div class="explain-card" style="border-style:solid;">
+        <div class="en">${h.en}</div>
+        <div class="ko">${h.ko}</div>
+      </div>
+      <button class="btn btn-primary" onclick="afterHabitat(${idx})">다음 ▶</button>
+    `;
+    state.survived[idx] = true;
+    document.querySelector('.slot[data-i="'+idx+'"]').classList.add('done');
+  } else {
+    document.getElementById('sceneBox').classList.add('dead');
+    resultArea.innerHTML = `
+      <div class="result-msg fail">${h.deadMsg}</div>
+      <button class="btn btn-danger" onclick="renderQuiz(${idx})">다시 도전</button>
+    `;
+  }
+}
+
+function afterHabitat(idx){
+  if(idx < habitats.length-1) goTo(idx+3);
+  else showResult();
+}
+
+function showResult(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+  document.getElementById('screen-final').classList.remove('hidden');
+  const cnt = state.survived.filter(Boolean).length;
+  document.getElementById('resultSummary').textContent = cnt + ' / ' + habitats.length + ' 마리 생존';
+  document.getElementById('recapList').innerHTML = habitats.map(h=>`
+    <div class="recap-item">
+      <span class="re">${h.emoji}</span>
+      <div><b>${h.name}</b> — ${h.en.replace(/<[^>]+>/g,'')}</div>
+    </div>
+  `).join('');
+}
+
+function restart(){
+  state = { screen:0, survived:new Array(habitats.length).fill(false), selected:habitats.map(()=>[]) };
+  document.querySelectorAll('.slot').forEach(s=>s.classList.remove('done'));
+  goTo(0);
+}
+</script>
+</body>
+</html>
